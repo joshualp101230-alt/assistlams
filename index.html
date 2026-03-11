@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AssistLams</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+:root{--bg:#f0f4ff;--surface:#fff;--surface2:#e8eef8;--accent:#1d4ed8;--accent2:#2563eb;--text:#1e293b;--muted:#64748b;--border:#bfcfe8;--late:#dc2626;--radius:12px;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:"Syne",sans-serif;min-height:100vh;overflow-x:hidden;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(.8);}}
+@keyframes fadeIn{from{opacity:0;transform:scale(.95);}to{opacity:1;transform:scale(1);}}
+@keyframes popIn{from{transform:scale(0);}to{transform:scale(1);}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-20px);}to{opacity:1;transform:translateX(0);}}
+@keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* NAV */
+nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;border-bottom:1px solid var(--border);background:rgba(240,244,255,.97);position:sticky;top:0;z-index:100;backdrop-filter:blur(10px);gap:1rem;flex-wrap:wrap;}
+.logo{font-family:"Space Mono",monospace;font-size:1.2rem;color:var(--accent);}
+.logo span{color:var(--text);}
+.nav-tabs{display:flex;gap:.5rem;background:var(--surface2);padding:4px;border-radius:8px;border:1px solid var(--border);}
+.nav-tab{padding:.5rem 1.2rem;border-radius:6px;border:none;background:transparent;color:var(--muted);font-family:"Syne",sans-serif;font-size:.875rem;font-weight:600;cursor:pointer;transition:all .2s;}
+.nav-tab.active{background:var(--accent2);color:#fff;}
+.nav-right{display:flex;align-items:center;gap:.75rem;}
+.live-badge{display:flex;align-items:center;gap:6px;font-family:"Space Mono",monospace;font-size:.75rem;color:var(--accent2);}
+.live-dot{width:8px;height:8px;background:var(--accent2);border-radius:50%;animation:pulse 1.5s infinite;}
+#lang-select{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.35rem .6rem;color:var(--text);font-family:"Space Mono",monospace;font-size:.75rem;outline:none;cursor:pointer;}
+.room-badge{font-family:"Space Mono",monospace;font-size:.7rem;background:rgba(29,78,216,.1);color:var(--accent);border:1px solid rgba(29,78,216,.25);border-radius:6px;padding:.25rem .6rem;cursor:pointer;transition:all .2s;}
+.room-badge:hover{background:var(--accent);color:#fff;}
+
+/* VIEWS */
+.view{display:none;}.view.active{display:block;}
+
+/* SALA SCREEN */
+.sala-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:2rem;background:var(--bg);}
+.sala-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:2.5rem;width:100%;max-width:400px;box-shadow:0 4px 24px rgba(29,78,216,.08);text-align:center;}
+.sala-card .logo-big{font-family:"Space Mono",monospace;font-size:2rem;color:var(--accent);margin-bottom:.25rem;}
+.sala-card .logo-big span{color:var(--text);}
+.sala-card p{color:var(--muted);font-size:.875rem;margin-bottom:2rem;}
+.sala-input-wrap{text-align:left;margin-bottom:1rem;}
+.sala-input-wrap label{display:block;font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem;}
+.sala-input-wrap input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.8rem 1rem;color:var(--text);font-family:"Space Mono",monospace;font-size:1rem;font-weight:700;text-transform:uppercase;outline:none;letter-spacing:.1em;transition:border-color .2s;}
+.sala-input-wrap input:focus{border-color:var(--accent);}
+.btn-sala{width:100%;padding:1rem;background:var(--accent);color:#fff;font-family:"Syne",sans-serif;font-size:1rem;font-weight:800;border:none;border-radius:10px;cursor:pointer;transition:all .2s;margin-top:.5rem;}
+.btn-sala:hover{background:#1e40af;transform:translateY(-1px);}
+.sala-hint{font-size:.75rem;color:var(--muted);margin-top:1rem;font-family:"Space Mono",monospace;}
+.sala-recents{margin-top:1.5rem;text-align:left;}
+.sala-recents-label{font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem;display:block;}
+.sala-recent-item{display:flex;align-items:center;justify-content:space-between;padding:.5rem .75rem;background:var(--surface2);border:1px solid var(--border);border-radius:8px;margin-bottom:.4rem;cursor:pointer;transition:all .2s;}
+.sala-recent-item:hover{border-color:var(--accent);}
+.sala-recent-code{font-family:"Space Mono",monospace;font-size:.85rem;font-weight:700;color:var(--accent);}
+.sala-recent-info{font-size:.72rem;color:var(--muted);}
+
+/* STUDENT */
+.student-container{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(100vh - 65px);padding:2rem;position:relative;}
+.bg-glow{position:absolute;width:500px;height:500px;background:radial-gradient(circle,rgba(29,78,216,.07) 0%,transparent 70%);border-radius:50%;pointer-events:none;}
+.student-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:2.5rem;width:100%;max-width:420px;position:relative;z-index:1;box-shadow:0 4px 24px rgba(29,78,216,.08);}
+.student-card h1{font-size:1.8rem;font-weight:800;margin-bottom:.25rem;}
+.student-card h1 span{color:var(--accent);}
+.subtitle{color:var(--muted);font-size:.9rem;margin-bottom:2rem;}
+.input-group{margin-bottom:1rem;}
+.input-group label{display:block;font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem;}
+.input-group input,.input-group select{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.75rem 1rem;color:var(--text);font-family:"Syne",sans-serif;font-size:.95rem;transition:border-color .2s;outline:none;}
+.input-group input:focus,.input-group select:focus{border-color:var(--accent);}
+.btn-confirm{width:100%;padding:1rem;background:var(--accent);color:#fff;font-family:"Syne",sans-serif;font-size:1rem;font-weight:800;border:none;border-radius:10px;cursor:pointer;transition:all .2s;margin-top:.5rem;}
+.btn-confirm:hover{background:#1e40af;transform:translateY(-1px);}
+.success-overlay{display:none;position:absolute;inset:0;background:var(--surface);border-radius:20px;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem;z-index:10;}
+.success-overlay.show{display:flex;animation:fadeIn .4s ease;}
+.checkmark{width:80px;height:80px;background:rgba(29,78,216,.08);border:2px solid var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2rem;margin-bottom:1.5rem;animation:popIn .5s cubic-bezier(.175,.885,.32,1.275);}
+.success-name{font-size:1.5rem;font-weight:800;margin-bottom:.25rem;}
+.success-time{font-family:"Space Mono",monospace;color:var(--accent);font-size:1.1rem;margin-bottom:.5rem;}
+.success-status{font-size:.85rem;padding:.4rem 1rem;border-radius:20px;}
+.success-status.on-time{background:rgba(29,78,216,.08);color:var(--accent);}
+.success-status.late{background:rgba(220,38,38,.08);color:var(--late);}
+.btn-new{margin-top:1.5rem;padding:.6rem 1.5rem;background:transparent;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-family:"Syne",sans-serif;cursor:pointer;transition:all .2s;font-size:.85rem;}
+.btn-new:hover{border-color:var(--accent);color:var(--accent);}
+.scan-toggle-btn{width:100%;padding:.75rem;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--accent);font-family:"Syne",sans-serif;font-size:.9rem;font-weight:700;cursor:pointer;transition:all .2s;margin-bottom:1rem;display:flex;align-items:center;justify-content:center;gap:.5rem;}
+.scan-toggle-btn:hover{background:var(--accent);color:#fff;border-color:var(--accent);}
+.scanner-wrapper{margin-bottom:1rem;border-radius:12px;overflow:hidden;border:2px solid var(--accent);display:none;}
+.scanner-wrapper.active{display:block;}
+.scan-result-msg{font-family:"Space Mono",monospace;font-size:.75rem;color:var(--accent);min-height:1.2rem;margin-bottom:.5rem;text-align:center;}
+.or-divider{display:flex;align-items:center;gap:1rem;margin:1rem 0;color:var(--muted);font-size:.8rem;}
+.or-divider::before,.or-divider::after{content:"";flex:1;height:1px;background:var(--border);}
+
+/* LOCK */
+.lock-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(100vh - 65px);padding:2rem;}
+.lock-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:2.5rem;width:100%;max-width:380px;text-align:center;box-shadow:0 4px 24px rgba(29,78,216,.08);}
+.lock-icon{font-size:3rem;margin-bottom:1rem;animation:float 3s ease-in-out infinite;}
+.lock-card h2{font-size:1.5rem;font-weight:800;margin-bottom:.25rem;}
+.lock-card h2 span{color:var(--accent2);}
+.lock-card p{color:var(--muted);font-size:.875rem;margin-bottom:2rem;}
+.lock-error{font-size:.8rem;color:var(--late);margin-top:.75rem;min-height:1.2rem;font-family:"Space Mono",monospace;}
+.btn-lock-enter{width:100%;padding:1rem;background:var(--accent2);color:#fff;font-family:"Syne",sans-serif;font-size:1rem;font-weight:800;border:none;border-radius:10px;cursor:pointer;transition:all .2s;margin-top:.5rem;}
+.btn-lock-enter:hover{background:#1d4ed8;transform:translateY(-1px);}
+
+/* COORDINATOR */
+.coord-container{padding:2rem;max-width:1100px;margin:0 auto;}
+.coord-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:2rem;flex-wrap:wrap;gap:1rem;}
+.coord-header h2{font-size:2rem;font-weight:800;}
+.coord-header h2 span{color:var(--accent);}
+.date-display{font-family:"Space Mono",monospace;font-size:.8rem;color:var(--muted);}
+.header-actions{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;}
+.btn-export{padding:.5rem 1rem;border-radius:8px;background:var(--accent2);color:#fff;border:none;font-family:"Syne",sans-serif;font-size:.8rem;font-weight:600;cursor:pointer;transition:all .2s;}
+.btn-export:hover{background:#1d4ed8;}
+.btn-logout{padding:.5rem 1rem;border-radius:8px;background:transparent;border:1px solid var(--border);color:var(--muted);font-family:"Syne",sans-serif;font-size:.8rem;cursor:pointer;transition:all .2s;}
+.btn-logout:hover{border-color:var(--late);color:var(--late);}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;margin-bottom:2rem;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;position:relative;overflow:hidden;}
+.stat-card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;}
+.stat-card.total::before{background:var(--accent2);}
+.stat-card.present::before{background:var(--accent);}
+.stat-card.late-card::before{background:var(--late);}
+.stat-card.active::before{background:var(--muted);}
+.stat-label{font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:.5rem;}
+.stat-value{font-family:"Space Mono",monospace;font-size:2.2rem;font-weight:700;line-height:1;}
+.stat-card.total .stat-value{color:var(--accent2);}
+.stat-card.present .stat-value{color:var(--accent);}
+.stat-card.late-card .stat-value{color:var(--late);}
+.stat-card.active .stat-value{color:var(--muted);font-size:1rem;padding-top:.3rem;}
+.config-bar{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem 1.5rem;margin-bottom:2rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;}
+.config-bar label{font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+.config-bar input[type=time]{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.5rem 1rem;color:var(--text);font-family:"Space Mono",monospace;font-size:.9rem;outline:none;}
+.config-bar input[type=time]:focus{border-color:var(--accent);}
+.config-hint{font-size:.8rem;color:var(--muted);}
+.notifications-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:2rem;overflow:hidden;}
+.panel-header{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.5rem;border-bottom:1px solid var(--border);}
+.panel-title{font-size:.85rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;display:flex;align-items:center;gap:.5rem;}
+.panel-clear-btn{background:transparent;border:1px solid var(--border);border-radius:6px;padding:.3rem .7rem;color:var(--muted);font-family:"Syne",sans-serif;font-size:.75rem;cursor:pointer;}
+.notification-list{max-height:200px;overflow-y:auto;padding:.5rem;}
+.notification-item{display:flex;align-items:center;gap:1rem;padding:.75rem 1rem;border-radius:8px;margin-bottom:.25rem;animation:slideIn .4s ease;border-left:3px solid transparent;}
+.notification-item.on-time{border-left-color:var(--accent);background:rgba(29,78,216,.04);}
+.notification-item.late{border-left-color:var(--late);background:rgba(220,38,38,.04);}
+.notif-icon{font-size:1.2rem;}
+.notif-content{flex:1;}
+.notif-name{font-weight:600;font-size:.9rem;}
+.notif-detail{font-size:.75rem;color:var(--muted);}
+.notif-time{font-family:"Space Mono",monospace;font-size:.75rem;color:var(--muted);}
+.notif-badge{font-size:.65rem;font-weight:700;padding:.2rem .5rem;border-radius:20px;text-transform:uppercase;letter-spacing:.06em;}
+.notif-badge.on-time{background:rgba(29,78,216,.1);color:var(--accent);}
+.notif-badge.late{background:rgba(220,38,38,.1);color:var(--late);}
+.table-section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.table-controls{display:flex;gap:1rem;align-items:center;padding:1rem 1.5rem;border-bottom:1px solid var(--border);flex-wrap:wrap;}
+.search-input{flex:1;min-width:150px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.5rem 1rem;color:var(--text);font-family:"Syne",sans-serif;font-size:.875rem;outline:none;}
+.search-input:focus{border-color:var(--accent);}
+.filter-btn{padding:.5rem 1rem;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:"Syne",sans-serif;font-size:.8rem;cursor:pointer;transition:all .2s;}
+.filter-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(29,78,216,.06);}
+table{width:100%;border-collapse:collapse;}
+thead th{padding:.75rem 1.5rem;text-align:left;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);background:var(--surface2);border-bottom:1px solid var(--border);}
+tbody tr{border-bottom:1px solid var(--border);transition:background .15s;}
+tbody tr:hover{background:rgba(29,78,216,.02);}
+tbody tr:last-child{border-bottom:none;}
+tbody td{padding:.875rem 1.5rem;font-size:.875rem;}
+.td-name{font-weight:600;}
+.td-code{font-family:"Space Mono",monospace;font-size:.75rem;color:var(--muted);}
+.td-time{font-family:"Space Mono",monospace;font-size:.875rem;}
+.td-time.late{color:var(--late);}
+.td-time.on-time{color:var(--accent);}
+.badge{font-size:.65rem;font-weight:700;padding:.25rem .6rem;border-radius:20px;text-transform:uppercase;letter-spacing:.08em;}
+.badge.on-time{background:rgba(29,78,216,.1);color:var(--accent);border:1px solid rgba(29,78,216,.25);}
+.badge.late{background:rgba(220,38,38,.1);color:var(--late);border:1px solid rgba(220,38,38,.25);}
+.empty-state{text-align:center;padding:3rem;color:var(--muted);font-size:.9rem;}
+/* QR */
+.qr-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem;margin-top:1rem;}
+.qr-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.25rem;display:flex;flex-direction:column;align-items:center;gap:.6rem;}
+.qr-card-img{background:#fff;padding:8px;border-radius:8px;border:1px solid var(--border);}
+.qr-card-name{font-weight:700;font-size:.85rem;text-align:center;}
+.qr-card-id{font-family:"Space Mono",monospace;font-size:.7rem;color:var(--muted);}
+.qr-card-course{font-size:.7rem;color:var(--accent);}
+.qr-dl-btn{width:100%;padding:.4rem;background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:"Syne",sans-serif;font-size:.75rem;cursor:pointer;transition:all .2s;}
+.qr-dl-btn:hover{border-color:var(--accent);color:var(--accent);}
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);backdrop-filter:blur(4px);z-index:200;align-items:center;justify-content:center;}
+.modal-overlay.show{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:2rem;width:90%;max-width:460px;animation:fadeIn .3s ease;max-height:90vh;overflow-y:auto;box-shadow:0 8px 40px rgba(29,78,216,.12);}
+.modal h3{font-size:1.3rem;font-weight:800;margin-bottom:.5rem;}
+.modal>p{color:var(--muted);font-size:.875rem;margin-bottom:1.5rem;}
+.modal-actions{display:flex;gap:.75rem;justify-content:flex-end;margin-top:1rem;}
+.btn-cancel{padding:.6rem 1.2rem;background:transparent;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-family:"Syne",sans-serif;cursor:pointer;}
+.btn-save{padding:.6rem 1.2rem;background:var(--accent);border:none;border-radius:8px;color:#fff;font-family:"Syne",sans-serif;font-weight:700;cursor:pointer;}
+.field-row{display:flex;gap:.5rem;margin-bottom:.5rem;}
+.field-row input,.field-row select{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.6rem 1rem;color:var(--text);font-family:"Syne",sans-serif;font-size:.875rem;outline:none;}
+.field-row input:focus,.field-row select:focus{border-color:var(--accent);}
+.section-divider{margin-top:1.5rem;padding-top:1.5rem;border-top:1px solid var(--border);}
+.section-label{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:.75rem;display:block;}
+.student-entry{display:flex;align-items:center;justify-content:space-between;padding:.5rem 0;border-bottom:1px solid var(--border);}
+.student-entry:last-child{border-bottom:none;}
+.remove-btn{background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:0 4px;flex-shrink:0;}
+.remove-btn:hover{color:var(--late);}
+.msg-box{font-size:.78rem;min-height:1.2rem;font-family:"Space Mono",monospace;margin-top:.4rem;}
+.scrollable-list{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.75rem;min-height:56px;max-height:180px;overflow-y:auto;}
+/* SYNC indicator */
+.sync-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px;}
+.sync-dot.syncing{background:#f59e0b;animation:pulse 1s infinite;}
+.sync-dot.synced{background:#22c55e;}
+.sync-dot.offline{background:var(--muted);}
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+@media(max-width:600px){nav{padding:.75rem 1rem;}.coord-container{padding:1rem;}}
+</style>
+</head>
+<body>
+
+<!-- SALA SCREEN (shown before everything else) -->
+<div id="sala-screen" style="display:flex;">
+  <div class="sala-screen">
+    <div class="sala-card">
+      <div class="logo-big">Assist<span>Lams</span></div>
+      <p id="sala-subtitle">Ingresa el código de tu sala para sincronizar datos entre dispositivos</p>
+      <div class="sala-input-wrap">
+        <label id="sala-lbl">Código de sala</label>
+        <input type="text" id="sala-input" placeholder="EJ: LAMS-2025" maxlength="20"
+          oninput="this.value=this.value.toUpperCase()"
+          onkeydown="if(event.key==='Enter') enterSala()">
+      </div>
+      <button class="btn-sala" onclick="enterSala()" id="sala-btn">Entrar →</button>
+      <div class="sala-hint" id="sala-hint">El mismo código en otro dispositivo = mismos datos</div>
+      <div id="sala-recents-wrap" style="display:none;">
+        <div class="sala-recents">
+          <span class="sala-recents-label" id="sala-recents-lbl">Salas recientes</span>
+          <div id="sala-recents-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP (hidden until sala is entered) -->
+<div id="main-app" style="display:none;">
+
+<nav>
+  <div class="logo">Assist<span>Lams</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" id="tab-student" onclick="switchView('student',this)">📋 Estudiante</button>
+    <button class="nav-tab" id="tab-coord" onclick="requestCoordAccess(this)">🖥️ Coordinador</button>
+  </div>
+  <div class="nav-right">
+    <div class="live-badge"><div class="live-dot"></div><span id="live-text">EN VIVO</span></div>
+    <button class="room-badge" id="room-badge" onclick="changeSala()" title="Cambiar sala">🏠 <span id="room-code-display"></span></button>
+    <select id="lang-select" onchange="setLang(this.value)">
+      <option value="es">🇪🇸 ES</option>
+      <option value="en">🇬🇧 EN</option>
+    </select>
+  </div>
+</nav>
+
+<!-- STUDENT VIEW -->
+<div id="view-student" class="view active">
+  <div class="student-container">
+    <div class="bg-glow"></div>
+    <div class="student-card">
+      <h1>Registrar <span id="h1-accent">Asistencia</span></h1>
+      <p class="subtitle" id="reg-subtitle">AssistLams · Ingresa tus datos para confirmar tu asistencia</p>
+      <div id="scan-result-msg" class="scan-result-msg"></div>
+      <button class="scan-toggle-btn" id="scan-toggle-btn" onclick="toggleScanner()">📷 Escanear código QR</button>
+      <div class="scanner-wrapper" id="scanner-wrapper"><div id="qr-reader" style="width:100%;"></div></div>
+      <div class="or-divider" id="or-divider">o ingresa manualmente</div>
+      <div class="field-row">
+        <div class="input-group" style="flex:1;margin:0;">
+          <label id="lbl-nombre">Nombre</label>
+          <input type="text" id="student-nombre" placeholder="Ej. María">
+        </div>
+        <div class="input-group" style="flex:1;margin:0;">
+          <label id="lbl-apellido">Apellido</label>
+          <input type="text" id="student-apellido" placeholder="Ej. González">
+        </div>
+      </div>
+      <div class="input-group" style="margin-top:1rem;">
+        <label id="lbl-student-id">ID de Estudiante</label>
+        <input type="text" id="student-code" placeholder="Ej. EST-001">
+      </div>
+      <div class="input-group">
+        <label id="lbl-course">Curso / Grado</label>
+        <select id="student-class"><option value="">Selecciona tu curso</option></select>
+      </div>
+      <button class="btn-confirm" id="btn-confirm" onclick="confirmAttendance()">✓ Confirmar Asistencia</button>
+      <div class="success-overlay" id="success-overlay">
+        <div class="checkmark">✓</div>
+        <div class="success-name" id="success-name"></div>
+        <div class="success-time" id="success-time"></div>
+        <div class="success-status" id="success-status"></div>
+        <button class="btn-new" id="btn-new" onclick="resetStudentForm()">Nuevo registro</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LOCK SCREEN -->
+<div id="view-lock" class="view">
+  <div class="lock-screen">
+    <div class="lock-card">
+      <div class="lock-icon">🔐</div>
+      <h2 id="lock-title">Acceso <span>Coordinador</span></h2>
+      <p id="lock-desc">Ingresa la clave para acceder al panel de coordinación.</p>
+      <div class="input-group">
+        <label id="lbl-password">Clave de acceso</label>
+        <input type="password" id="lock-password" placeholder="••••••••" onkeydown="if(event.key==='Enter') verifyPassword()">
+      </div>
+      <button class="btn-lock-enter" id="btn-enter" onclick="verifyPassword()">🔓 Ingresar</button>
+      <div class="lock-error" id="lock-error"></div>
+      <button class="btn-new" id="btn-back" style="margin-top:1.25rem;" onclick="switchView('student',document.getElementById('tab-student'))">← Volver</button>
+    </div>
+  </div>
+</div>
+
+<!-- COORDINATOR VIEW -->
+<div id="view-coordinator" class="view">
+  <div class="coord-container">
+    <div class="coord-header">
+      <div>
+        <h2>AssistLams — <span id="coord-title-accent">Coordinador</span></h2>
+        <div class="date-display" id="date-display"></div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-export" id="btn-config" onclick="openSetupModal()">⚙️ Configurar</button>
+        <button class="btn-export" id="btn-export" onclick="exportCSV()">⬇ Exportar CSV</button>
+        <button class="btn-logout" id="btn-logout" onclick="logoutCoordinator()">🔒 Cerrar sesión</button>
+      </div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card total"><div class="stat-label" id="sl-registered">Registrados</div><div class="stat-value" id="stat-total">0</div></div>
+      <div class="stat-card present"><div class="stat-label" id="sl-ontime">A tiempo</div><div class="stat-value" id="stat-present">0</div></div>
+      <div class="stat-card late-card"><div class="stat-label" id="sl-late">Tardanza</div><div class="stat-value" id="stat-late">0</div></div>
+      <div class="stat-card active"><div class="stat-label" id="sl-deadline">Hora límite</div><div class="stat-value" id="stat-deadline">08:00</div></div>
+    </div>
+    <div class="config-bar">
+      <label id="lbl-deadline-bar">⏰ Hora límite:</label>
+      <input type="time" id="deadline-time" value="08:00" onchange="updateDeadline()">
+      <span class="config-hint" id="config-hint">Estudiantes que lleguen después se marcan con tardanza.</span>
+    </div>
+    <div class="notifications-panel">
+      <div class="panel-header">
+        <div class="panel-title"><div class="live-dot"></div><span id="notif-title">Notificaciones en tiempo real</span></div>
+        <button class="panel-clear-btn" id="btn-clear" onclick="clearNotifications()">Limpiar</button>
+      </div>
+      <div class="notification-list" id="notification-list">
+        <div class="empty-state" style="padding:1.5rem;" id="notif-empty">Sin actividad aún...</div>
+      </div>
+    </div>
+    <div class="table-section">
+      <div class="table-controls">
+        <input class="search-input" id="search-input" type="text" placeholder="🔍 Buscar..." oninput="filterTable(this.value)">
+        <button class="filter-btn active" id="fbtn-all" onclick="setFilter('all',this)">Todos</button>
+        <button class="filter-btn" id="fbtn-ontime" onclick="setFilter('on-time',this)">A tiempo</button>
+        <button class="filter-btn" id="fbtn-late" onclick="setFilter('late',this)">Tardanza</button>
+      </div>
+      <table>
+        <thead><tr>
+          <th id="th-num">#</th><th id="th-student">Estudiante</th>
+          <th id="th-id">ID</th><th id="th-course">Curso</th>
+          <th id="th-time">Hora</th><th id="th-status">Estado</th>
+        </tr></thead>
+        <tbody id="attendance-tbody"><tr><td colspan="6" class="empty-state">Sin registros hoy</td></tr></tbody>
+      </table>
+    </div>
+    <!-- QR SECTION -->
+    <div style="margin-top:2rem;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:.75rem;">
+        <h3 style="font-size:1.1rem;font-weight:800;" id="qr-section-title">🔑 Códigos QR</h3>
+        <button class="btn-export" onclick="printAllQR()" id="btn-print-qr">🖨️ Imprimir todos</button>
+      </div>
+      <div id="qr-gallery" class="qr-gallery">
+        <div class="empty-state" style="grid-column:1/-1;" id="qr-empty-msg">Agrega estudiantes para generar sus códigos QR.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end main-app -->
+
+<!-- SETUP MODAL -->
+<div class="modal-overlay" id="setup-modal">
+  <div class="modal">
+    <h3 id="modal-title">⚙️ Configuración</h3>
+    <p id="modal-desc">Gestiona estudiantes, cursos y clave de coordinador.</p>
+    <span class="section-label" id="lbl-add-student">👤 Agregar estudiante</span>
+    <div class="field-row">
+      <input type="text" id="new-student-nombre" placeholder="Nombre">
+      <input type="text" id="new-student-apellido" placeholder="Apellido">
+    </div>
+    <div class="field-row">
+      <input type="text" id="new-student-id" placeholder="ID (Ej. EST-001)">
+      <select id="new-student-class"><option value="">— Curso —</option></select>
+    </div>
+    <button class="btn-save" id="btn-add-student" style="width:100%;margin-bottom:.4rem;" onclick="addStudent()">+ Agregar estudiante</button>
+    <div class="msg-box" id="student-add-msg"></div>
+    <span class="section-label" id="lbl-students-list" style="margin-top:1rem;">Estudiantes registrados</span>
+    <div class="scrollable-list" id="students-list"><span style="color:var(--muted);font-size:.85rem;">Sin estudiantes aún</span></div>
+    <div class="section-divider">
+      <span class="section-label" id="lbl-add-course">Agregar curso / grado</span>
+      <div class="field-row">
+        <input type="text" id="new-class-name" placeholder="Ej. 5to Bachillerato A">
+        <button class="btn-save" id="btn-add-course" onclick="addClass()">+ Agregar</button>
+      </div>
+      <span class="section-label" id="lbl-courses" style="margin-top:1rem;">Cursos configurados</span>
+      <div class="scrollable-list" id="classes-list"></div>
+    </div>
+    <div class="section-divider">
+      <span class="section-label" id="lbl-change-pass">🔑 Cambiar clave</span>
+      <input type="password" id="new-password" placeholder="Nueva clave (mín. 4 caracteres)" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.65rem 1rem;color:var(--text);font-family:Syne,sans-serif;font-size:.9rem;outline:none;margin-bottom:.5rem;">
+      <input type="password" id="confirm-password" placeholder="Confirmar clave" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.65rem 1rem;color:var(--text);font-family:Syne,sans-serif;font-size:.9rem;outline:none;">
+      <div class="msg-box" id="password-msg"></div>
+      <button class="btn-save" id="btn-save-pass" style="width:100%;margin-top:.25rem;" onclick="changePassword()">💾 Guardar clave</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="btn-close-modal" onclick="closeSetupModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== STATE =====
+let attendanceData = [];
+let students = [];
+let classes = ["1ro Bachillerato A","1ro Bachillerato B","2do Bachillerato A","2do Bachillerato B","3ro Bachillerato","4to Bachillerato A","4to Bachillerato B"];
+let currentFilter = "all";
+let searchQuery = "";
+let deadlineTime = "08:00";
+let coordPassword = "admin1234";
+let coordLoggedIn = false;
+let pendingCoordTab = null;
+let currentLang = "es";
+let currentSala = null;
+let syncInterval = null;
+let lastSyncTime = 0;
+
+// ===== SALA (ROOM) SYSTEM =====
+const SALA_KEY = 'assistlams_sala';
+const RECENTS_KEY = 'assistlams_recents';
+
+function getSalaData(sala){
+  const raw = localStorage.getItem('sala_' + sala);
+  if(!raw) return null;
+  try { return JSON.parse(raw); } catch(e){ return null; }
+}
+
+function saveSalaData(sala, data){
+  localStorage.setItem('sala_' + sala, JSON.stringify(data));
+  localStorage.setItem('sala_' + sala + '_ts', Date.now().toString());
+}
+
+function getSalaTimestamp(sala){
+  return parseInt(localStorage.getItem('sala_' + sala + '_ts') || '0');
+}
+
+function enterSala(){
+  const code = document.getElementById('sala-input').value.trim().toUpperCase();
+  if(!code){ return; }
+  currentSala = code;
+  saveRecentSala(code);
+  localStorage.setItem(SALA_KEY, code);
+  loadSalaData(code);
+  document.getElementById('sala-screen').style.display = 'none';
+  document.getElementById('main-app').style.display = 'block';
+  document.getElementById('room-code-display').textContent = code;
+  startSyncLoop();
+  init();
+}
+
+function loadSalaData(sala){
+  const data = getSalaData(sala);
+  if(data){
+    if(data.students) students = data.students;
+    if(data.classes) classes = data.classes;
+    if(data.coordPassword) coordPassword = data.coordPassword;
+    if(data.deadlineTime){ deadlineTime = data.deadlineTime; }
+    // Load today's attendance
+    const today = getTodayKey();
+    if(data.attendance && data.attendance[today]){
+      attendanceData = data.attendance[today];
+    } else {
+      attendanceData = [];
+    }
+  }
+}
+
+function saveToSala(){
+  if(!currentSala) return;
+  const existing = getSalaData(currentSala) || {};
+  const today = getTodayKey();
+  const attendance = existing.attendance || {};
+  attendance[today] = attendanceData;
+  saveSalaData(currentSala, {
+    students, classes, coordPassword, deadlineTime, attendance
+  });
+}
+
+function getTodayKey(){
+  return new Date().toLocaleDateString('es-ES').replace(/\//g,'-');
+}
+
+// Sync loop: poll localStorage every 3s (works across tabs on same device,
+// and on other devices if they share the same browser storage domain via a server)
+function startSyncLoop(){
+  if(syncInterval) clearInterval(syncInterval);
+  syncInterval = setInterval(() => {
+    if(!currentSala) return;
+    const ts = getSalaTimestamp(currentSala);
+    if(ts > lastSyncTime){
+      lastSyncTime = ts;
+      const prev_students = JSON.stringify(students);
+      const prev_classes = JSON.stringify(classes);
+      loadSalaData(currentSala);
+      if(JSON.stringify(students) !== prev_students || JSON.stringify(classes) !== prev_classes){
+        populateClassSelects();
+        renderStudentsList();
+        renderQRGallery();
+      }
+      updateStats();
+      renderTable();
+      document.getElementById('deadline-time').value = deadlineTime;
+      document.getElementById('stat-deadline').textContent = deadlineTime;
+    }
+  }, 3000);
+}
+
+function changeSala(){
+  if(!confirm('¿Cambiar de sala? Los datos actuales se guardarán.')) return;
+  saveToSala();
+  if(syncInterval) clearInterval(syncInterval);
+  coordLoggedIn = false;
+  currentSala = null;
+  students = []; classes = ["1ro Bachillerato A","1ro Bachillerato B","2do Bachillerato A","2do Bachillerato B","3ro Bachillerato","4to Bachillerato A","4to Bachillerato B"];
+  attendanceData = []; coordPassword = "admin1234"; deadlineTime = "08:00";
+  document.getElementById('main-app').style.display = 'none';
+  document.getElementById('sala-screen').style.display = 'flex';
+  document.getElementById('sala-input').value = '';
+  renderRecentSalas();
+}
+
+function saveRecentSala(code){
+  let recents = [];
+  try { recents = JSON.parse(localStorage.getItem(RECENTS_KEY) || '[]'); } catch(e){}
+  recents = [code, ...recents.filter(r => r !== code)].slice(0, 5);
+  localStorage.setItem(RECENTS_KEY, JSON.stringify(recents));
+}
+
+function renderRecentSalas(){
+  let recents = [];
+  try { recents = JSON.parse(localStorage.getItem(RECENTS_KEY) || '[]'); } catch(e){}
+  const wrap = document.getElementById('sala-recents-wrap');
+  const list = document.getElementById('sala-recents-list');
+  if(!recents.length){ wrap.style.display='none'; return; }
+  wrap.style.display='block';
+  list.innerHTML = recents.map(code => {
+    const data = getSalaData(code);
+    const count = data && data.students ? data.students.length : 0;
+    return `<div class="sala-recent-item" onclick="document.getElementById('sala-input').value='${code}';enterSala();">
+      <div>
+        <div class="sala-recent-code">${code}</div>
+        <div class="sala-recent-info">${count} estudiante${count!==1?'s':''} registrado${count!==1?'s':''}</div>
+      </div>
+      <span style="color:var(--muted);font-size:.8rem;">→</span>
+    </div>`;
+  }).join('');
+}
+
+// ===== TRANSLATIONS =====
+const T = {
+  es:{
+    live:"EN VIVO",tab_student:"📋 Estudiante",tab_coord:"🖥️ Coordinador",
+    h1:"Registrar",h1_accent:"Asistencia",
+    subtitle:"AssistLams · Ingresa tus datos para confirmar tu asistencia",
+    lbl_nombre:"Nombre",lbl_apellido:"Apellido",ph_nombre:"Ej. María",ph_apellido:"Ej. González",
+    lbl_id:"ID de Estudiante",ph_id_student:"Ej. EST-001",
+    lbl_course:"Curso / Grado",ph_course:"Selecciona tu curso",
+    btn_confirm:"✓ Confirmar Asistencia",btn_new:"Nuevo registro",
+    success_ontime:"✓ Llegaste a tiempo",success_late:"⏰ Tardanza registrada",
+    lock_title:"Acceso <span>Coordinador</span>",
+    lock_desc:"Ingresa la clave para acceder al panel.",
+    lbl_password:"Clave de acceso",btn_enter:"🔓 Ingresar",
+    lock_wrong:"✕ Clave incorrecta.",btn_back:"← Volver",
+    coord_accent:"Coordinador",
+    btn_config:"⚙️ Configurar",btn_export:"⬇ Exportar CSV",btn_logout:"🔒 Cerrar sesión",
+    sl_registered:"Registrados",sl_ontime:"A tiempo",sl_late:"Tardanza",sl_deadline:"Hora límite",
+    lbl_deadline_bar:"⏰ Hora límite:",
+    config_hint:"Llegar después = tardanza.",
+    notif_title:"Notificaciones en tiempo real",btn_clear:"Limpiar",
+    notif_empty:"Sin actividad aún...",search_ph:"🔍 Buscar...",
+    f_all:"Todos",f_ontime:"A tiempo",f_late:"Tardanza",
+    th_num:"#",th_student:"Estudiante",th_id:"ID",th_course:"Curso",th_time:"Hora",th_status:"Estado",
+    empty_table:"Sin registros hoy",badge_ontime:"A tiempo",badge_late:"Tardanza",notif_id:"ID:",
+    modal_title:"⚙️ Configuración",modal_desc:"Gestiona estudiantes, cursos y clave.",
+    lbl_add_student:"👤 Agregar estudiante",ph_nuevo_nombre:"Nombre",ph_nuevo_apellido:"Apellido",
+    ph_nuevo_id:"ID (Ej. EST-001)",ph_course_sel:"— Curso —",btn_add_student:"+ Agregar estudiante",
+    lbl_students_list:"Estudiantes registrados",lbl_add_course:"Agregar curso / grado",
+    ph_new_course:"Ej. 5to Bachillerato A",btn_add_course:"+ Agregar",
+    lbl_courses:"Cursos configurados",lbl_change_pass:"🔑 Cambiar clave",
+    ph_new_pass:"Nueva clave (mín. 4 caracteres)",ph_confirm_pass:"Confirmar clave",
+    btn_save_pass:"💾 Guardar clave",btn_close:"Cerrar",
+    pass_short:"Mínimo 4 caracteres.",pass_mismatch:"Las claves no coinciden.",pass_ok:"✓ Clave actualizada.",
+    student_added:"✓ {name} agregado.",student_dup:"Ya existe un estudiante con ese ID.",
+    student_fill:"Completa todos los campos.",no_data:"No hay datos para exportar.",
+    scan_btn:"📷 Escanear código QR",scan_cancel:"✕ Cancelar escaneo",
+    or_manual:"o ingresa manualmente",qr_title:"🔑 Códigos QR",btn_print_qr:"🖨️ Imprimir todos",
+    sala_subtitle:"Ingresa el código de tu sala para sincronizar datos entre dispositivos",
+    sala_lbl:"Código de sala",sala_btn:"Entrar →",
+    sala_hint:"El mismo código en otro dispositivo = mismos datos",sala_recents:"Salas recientes"
+  },
+  en:{
+    live:"LIVE",tab_student:"📋 Student",tab_coord:"🖥️ Coordinator",
+    h1:"Register",h1_accent:"Attendance",
+    subtitle:"AssistLams · Enter your details to confirm your attendance",
+    lbl_nombre:"First name",lbl_apellido:"Last name",ph_nombre:"e.g. Maria",ph_apellido:"e.g. Smith",
+    lbl_id:"Student ID",ph_id_student:"e.g. STU-001",
+    lbl_course:"Course / Grade",ph_course:"Select your course",
+    btn_confirm:"✓ Confirm Attendance",btn_new:"New entry",
+    success_ontime:"✓ You arrived on time",success_late:"⏰ Late arrival recorded",
+    lock_title:"Coordinator <span>Access</span>",
+    lock_desc:"Enter the password to access the panel.",
+    lbl_password:"Access password",btn_enter:"🔓 Enter",
+    lock_wrong:"✕ Wrong password.",btn_back:"← Back",
+    coord_accent:"Coordinator",
+    btn_config:"⚙️ Settings",btn_export:"⬇ Export CSV",btn_logout:"🔒 Sign out",
+    sl_registered:"Registered",sl_ontime:"On time",sl_late:"Late",sl_deadline:"Deadline",
+    lbl_deadline_bar:"⏰ Deadline:",config_hint:"Arriving after = late.",
+    notif_title:"Real-time notifications",btn_clear:"Clear",
+    notif_empty:"No activity yet...",search_ph:"🔍 Search...",
+    f_all:"All",f_ontime:"On time",f_late:"Late",
+    th_num:"#",th_student:"Student",th_id:"ID",th_course:"Course",th_time:"Time",th_status:"Status",
+    empty_table:"No records today",badge_ontime:"On time",badge_late:"Late",notif_id:"ID:",
+    modal_title:"⚙️ Settings",modal_desc:"Manage students, courses and password.",
+    lbl_add_student:"👤 Add student",ph_nuevo_nombre:"First name",ph_nuevo_apellido:"Last name",
+    ph_nuevo_id:"ID (e.g. STU-001)",ph_course_sel:"— Course —",btn_add_student:"+ Add student",
+    lbl_students_list:"Registered students",lbl_add_course:"Add course / grade",
+    ph_new_course:"e.g. Grade 10A",btn_add_course:"+ Add",
+    lbl_courses:"Configured courses",lbl_change_pass:"🔑 Change password",
+    ph_new_pass:"New password (min. 4 chars)",ph_confirm_pass:"Confirm password",
+    btn_save_pass:"💾 Save password",btn_close:"Close",
+    pass_short:"Min. 4 characters.",pass_mismatch:"Passwords do not match.",pass_ok:"✓ Password updated.",
+    student_added:"✓ {name} added.",student_dup:"A student with that ID already exists.",
+    student_fill:"Please fill in all fields.",no_data:"No data to export.",
+    scan_btn:"📷 Scan QR code",scan_cancel:"✕ Cancel scan",
+    or_manual:"or enter manually",qr_title:"🔑 QR Codes",btn_print_qr:"🖨️ Print all",
+    sala_subtitle:"Enter your room code to sync data across devices",
+    sala_lbl:"Room code",sala_btn:"Enter →",
+    sala_hint:"Same code on another device = same data",sala_recents:"Recent rooms"
+  }
+};
+
+function t(k){ return (T[currentLang]&&T[currentLang][k])||(T.es[k])||k; }
+function setLang(lang){ currentLang=lang; applyTranslations(); populateClassSelects(); }
+
+function applyTranslations(){
+  const l=T[currentLang];
+  document.getElementById("live-text").textContent=l.live;
+  document.getElementById("tab-student").textContent=l.tab_student;
+  document.getElementById("tab-coord").textContent=l.tab_coord;
+  document.querySelector("#view-student h1").innerHTML=l.h1+" <span>"+l.h1_accent+"</span>";
+  document.getElementById("reg-subtitle").textContent=l.subtitle;
+  document.getElementById("lbl-nombre").textContent=l.lbl_nombre;
+  document.getElementById("lbl-apellido").textContent=l.lbl_apellido;
+  document.getElementById("student-nombre").placeholder=l.ph_nombre;
+  document.getElementById("student-apellido").placeholder=l.ph_apellido;
+  document.getElementById("lbl-student-id").textContent=l.lbl_id;
+  document.getElementById("student-code").placeholder=l.ph_id_student;
+  document.getElementById("lbl-course").textContent=l.lbl_course;
+  const sc=document.getElementById("student-class");
+  if(sc&&sc.options[0]) sc.options[0].text=l.ph_course;
+  document.getElementById("btn-confirm").textContent=l.btn_confirm;
+  document.getElementById("btn-new").textContent=l.btn_new;
+  document.getElementById("scan-toggle-btn").innerHTML="📷 "+l.scan_btn.replace("📷 ","");
+  document.getElementById("or-divider").textContent=l.or_manual;
+  document.getElementById("lock-title").innerHTML=l.lock_title;
+  document.getElementById("lock-desc").textContent=l.lock_desc;
+  document.getElementById("lbl-password").textContent=l.lbl_password;
+  document.getElementById("btn-enter").textContent=l.btn_enter;
+  document.getElementById("btn-back").textContent=l.btn_back;
+  document.getElementById("coord-title-accent").textContent=l.coord_accent;
+  document.getElementById("btn-config").textContent=l.btn_config;
+  document.getElementById("btn-export").textContent=l.btn_export;
+  document.getElementById("btn-logout").textContent=l.btn_logout;
+  document.getElementById("sl-registered").textContent=l.sl_registered;
+  document.getElementById("sl-ontime").textContent=l.sl_ontime;
+  document.getElementById("sl-late").textContent=l.sl_late;
+  document.getElementById("sl-deadline").textContent=l.sl_deadline;
+  document.getElementById("lbl-deadline-bar").textContent=l.lbl_deadline_bar;
+  document.getElementById("config-hint").textContent=l.config_hint;
+  document.getElementById("notif-title").textContent=l.notif_title;
+  document.getElementById("btn-clear").textContent=l.btn_clear;
+  document.getElementById("search-input").placeholder=l.search_ph;
+  document.getElementById("fbtn-all").textContent=l.f_all;
+  document.getElementById("fbtn-ontime").textContent=l.f_ontime;
+  document.getElementById("fbtn-late").textContent=l.f_late;
+  document.getElementById("th-num").textContent=l.th_num;
+  document.getElementById("th-student").textContent=l.th_student;
+  document.getElementById("th-id").textContent=l.th_id;
+  document.getElementById("th-course").textContent=l.th_course;
+  document.getElementById("th-time").textContent=l.th_time;
+  document.getElementById("th-status").textContent=l.th_status;
+  document.getElementById("modal-title").textContent=l.modal_title;
+  document.getElementById("modal-desc").textContent=l.modal_desc;
+  document.getElementById("lbl-add-student").textContent=l.lbl_add_student;
+  document.getElementById("new-student-nombre").placeholder=l.ph_nuevo_nombre;
+  document.getElementById("new-student-apellido").placeholder=l.ph_nuevo_apellido;
+  document.getElementById("new-student-id").placeholder=l.ph_nuevo_id;
+  const nsc=document.getElementById("new-student-class");
+  if(nsc&&nsc.options[0]) nsc.options[0].text=l.ph_course_sel;
+  document.getElementById("btn-add-student").textContent=l.btn_add_student;
+  document.getElementById("lbl-students-list").textContent=l.lbl_students_list;
+  document.getElementById("lbl-add-course").textContent=l.lbl_add_course;
+  document.getElementById("new-class-name").placeholder=l.ph_new_course;
+  document.getElementById("btn-add-course").textContent=l.btn_add_course;
+  document.getElementById("lbl-courses").textContent=l.lbl_courses;
+  document.getElementById("lbl-change-pass").textContent=l.lbl_change_pass;
+  document.getElementById("new-password").placeholder=l.ph_new_pass;
+  document.getElementById("confirm-password").placeholder=l.ph_confirm_pass;
+  document.getElementById("btn-save-pass").textContent=l.btn_save_pass;
+  document.getElementById("btn-close-modal").textContent=l.btn_close;
+  document.getElementById("qr-section-title").textContent=l.qr_title;
+  document.getElementById("btn-print-qr").textContent=l.btn_print_qr;
+  // Sala screen
+  document.getElementById("sala-subtitle").textContent=l.sala_subtitle;
+  document.getElementById("sala-lbl").textContent=l.sala_lbl;
+  document.getElementById("sala-btn").textContent=l.sala_btn;
+  document.getElementById("sala-hint").textContent=l.sala_hint;
+  if(document.getElementById("sala-recents-lbl")) document.getElementById("sala-recents-lbl").textContent=l.sala_recents;
+  renderTable();
+}
+
+// ===== INIT =====
+function init(){
+  updateDateDisplay();
+  populateClassSelects();
+  applyTranslations();
+  renderStudentsList();
+  renderClassesList();
+  renderQRGallery();
+  updateStats();
+  renderTable();
+  document.getElementById('deadline-time').value = deadlineTime;
+  document.getElementById('stat-deadline').textContent = deadlineTime;
+  lastSyncTime = getSalaTimestamp(currentSala);
+  setInterval(updateDateDisplay, 1000);
+}
+
+function updateDateDisplay(){
+  if(!document.getElementById("date-display")) return;
+  const now=new Date();
+  document.getElementById("date-display").textContent=
+    now.toLocaleDateString(currentLang==="en"?"en-US":"es-ES",{weekday:"long",year:"numeric",month:"long",day:"numeric"})+" — "+now.toLocaleTimeString();
+}
+
+function populateClassSelects(){
+  const sc=document.getElementById("student-class");
+  if(sc){ sc.innerHTML=`<option value="">${t("ph_course")}</option>`; classes.forEach(c=>sc.innerHTML+=`<option value="${c}">${c}</option>`); }
+  const nsc=document.getElementById("new-student-class");
+  if(nsc){ nsc.innerHTML=`<option value="">${t("ph_course_sel")}</option>`; classes.forEach(c=>nsc.innerHTML+=`<option value="${c}">${c}</option>`); }
+}
+
+// ===== LOCK =====
+function requestCoordAccess(btn){
+  if(coordLoggedIn){ switchView("coordinator",btn); return; }
+  pendingCoordTab=btn;
+  document.getElementById("lock-password").value="";
+  document.getElementById("lock-error").textContent="";
+  switchView("lock",btn);
+  setTimeout(()=>document.getElementById("lock-password").focus(),200);
+}
+
+function verifyPassword(){
+  if(document.getElementById("lock-password").value===coordPassword){
+    coordLoggedIn=true;
+    document.getElementById("lock-error").textContent="";
+    switchView("coordinator",pendingCoordTab);
+    renderTable(); renderQRGallery();
+  } else {
+    document.getElementById("lock-error").textContent=t("lock_wrong");
+    document.getElementById("lock-password").value="";
+    document.getElementById("lock-password").focus();
+  }
+}
+
+function logoutCoordinator(){
+  coordLoggedIn=false;
+  switchView("student",document.getElementById("tab-student"));
+}
+
+function changePassword(){
+  const np=document.getElementById("new-password").value;
+  const cp=document.getElementById("confirm-password").value;
+  const msg=document.getElementById("password-msg");
+  if(!np||np.length<4){ msg.style.color="var(--late)"; msg.textContent=t("pass_short"); return; }
+  if(np!==cp){ msg.style.color="var(--late)"; msg.textContent=t("pass_mismatch"); return; }
+  coordPassword=np;
+  saveToSala();
+  document.getElementById("new-password").value="";
+  document.getElementById("confirm-password").value="";
+  msg.style.color="var(--accent)"; msg.textContent=t("pass_ok");
+  setTimeout(()=>msg.textContent="",3000);
+}
+
+// ===== ATTENDANCE =====
+function confirmAttendance(){
+  const nombre=document.getElementById("student-nombre").value.trim();
+  const apellido=document.getElementById("student-apellido").value.trim();
+  const code=document.getElementById("student-code").value.trim();
+  const cls=document.getElementById("student-class").value;
+  if(!nombre||!apellido||!code||!cls){ alert(t("student_fill")); return; }
+  const name=nombre+" "+apellido;
+  const now=new Date();
+  const timeStr=now.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  const [dlH,dlM]=deadlineTime.split(":").map(Number);
+  const deadline=new Date(); deadline.setHours(dlH,dlM,0);
+  const isLate=now>deadline;
+  const status=isLate?"late":"on-time";
+  const record={id:Date.now(),name,code,class:cls,time:timeStr,status};
+  attendanceData.push(record);
+  saveToSala();
+  document.getElementById("success-name").textContent=name;
+  document.getElementById("success-time").textContent=timeStr;
+  const statusEl=document.getElementById("success-status");
+  statusEl.textContent=isLate?t("success_late"):t("success_ontime");
+  statusEl.className="success-status "+status;
+  document.getElementById("success-overlay").classList.add("show");
+  addNotification(record); updateStats(); renderTable();
+}
+
+function resetStudentForm(){
+  ["student-nombre","student-apellido","student-code"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("student-class").value="";
+  document.getElementById("success-overlay").classList.remove("show");
+  document.getElementById("scan-result-msg").textContent="";
+}
+
+// ===== NOTIFICATIONS =====
+function addNotification(record){
+  const list=document.getElementById("notification-list");
+  const empty=list.querySelector(".empty-state");
+  if(empty) empty.remove();
+  const item=document.createElement("div");
+  item.className="notification-item "+record.status;
+  item.innerHTML=`<div class="notif-icon">${record.status==="on-time"?"🟢":"🟠"}</div>
+    <div class="notif-content"><div class="notif-name">${record.name}</div><div class="notif-detail">${record.class} · ${t("notif_id")} ${record.code}</div></div>
+    <div class="notif-time">${record.time}</div>
+    <span class="notif-badge ${record.status}">${record.status==="on-time"?t("badge_ontime"):t("badge_late")}</span>`;
+  list.insertBefore(item,list.firstChild);
+}
+
+function clearNotifications(){
+  document.getElementById("notification-list").innerHTML=`<div class="empty-state" style="padding:1.5rem;" id="notif-empty">${t("notif_empty")}</div>`;
+}
+
+// ===== STATS =====
+function updateStats(){
+  document.getElementById("stat-total").textContent=attendanceData.length;
+  document.getElementById("stat-present").textContent=attendanceData.filter(r=>r.status==="on-time").length;
+  document.getElementById("stat-late").textContent=attendanceData.filter(r=>r.status==="late").length;
+}
+
+function updateDeadline(){
+  deadlineTime=document.getElementById("deadline-time").value;
+  document.getElementById("stat-deadline").textContent=deadlineTime;
+  saveToSala();
+}
+
+// ===== TABLE =====
+function renderTable(){
+  let data=[...attendanceData];
+  if(currentFilter!=="all") data=data.filter(r=>r.status===currentFilter);
+  if(searchQuery) data=data.filter(r=>r.name.toLowerCase().includes(searchQuery.toLowerCase())||r.code.toLowerCase().includes(searchQuery.toLowerCase()));
+  const tbody=document.getElementById("attendance-tbody");
+  if(!tbody) return;
+  if(!data.length){ tbody.innerHTML=`<tr><td colspan="6" class="empty-state">${t("empty_table")}</td></tr>`; return; }
+  tbody.innerHTML=data.map((r,i)=>`
+    <tr>
+      <td style="color:var(--muted);font-family:Space Mono,monospace;font-size:.8rem;">${i+1}</td>
+      <td class="td-name">${r.name}</td>
+      <td class="td-code">${r.code}</td>
+      <td style="font-size:.85rem;">${r.class}</td>
+      <td class="td-time ${r.status}">${r.time}</td>
+      <td><span class="badge ${r.status}">${r.status==="on-time"?t("badge_ontime"):t("badge_late")}</span></td>
+    </tr>`).join("");
+}
+
+function filterTable(q){ searchQuery=q; renderTable(); }
+function setFilter(f,btn){
+  currentFilter=f;
+  document.querySelectorAll(".filter-btn").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  renderTable();
+}
+
+// ===== EXPORT =====
+function exportCSV(){
+  if(!attendanceData.length){ alert(t("no_data")); return; }
+  const headers=["#",t("th_student"),t("th_id"),t("th_course"),t("th_time"),t("th_status")];
+  const rows=attendanceData.map((r,i)=>[i+1,r.name,r.code,r.class,r.time,r.status==="on-time"?t("badge_ontime"):t("badge_late")]);
+  const csv=[headers,...rows].map(r=>r.join(",")).join("\n");
+  const blob=new Blob([csv],{type:"text/csv"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download=`asistencia_${getTodayKey()}.csv`; a.click();
+}
+
+// ===== STUDENTS =====
+function addStudent(){
+  const nombre=document.getElementById("new-student-nombre").value.trim();
+  const apellido=document.getElementById("new-student-apellido").value.trim();
+  const id=document.getElementById("new-student-id").value.trim();
+  const cls=document.getElementById("new-student-class").value;
+  const msg=document.getElementById("student-add-msg");
+  if(!nombre||!apellido||!id||!cls){ msg.style.color="var(--late)"; msg.textContent=t("student_fill"); return; }
+  if(students.find(s=>s.id===id)){ msg.style.color="var(--late)"; msg.textContent=t("student_dup"); return; }
+  const name=nombre+" "+apellido;
+  students.push({nombre,apellido,name,id,cls});
+  saveToSala();
+  document.getElementById("new-student-nombre").value="";
+  document.getElementById("new-student-apellido").value="";
+  document.getElementById("new-student-id").value="";
+  document.getElementById("new-student-class").value="";
+  msg.style.color="var(--accent)"; msg.textContent=t("student_added").replace("{name}",name);
+  setTimeout(()=>msg.textContent="",3000);
+  renderStudentsList(); renderQRGallery();
+}
+
+function renderStudentsList(){
+  const container=document.getElementById("students-list");
+  if(!container) return;
+  if(!students.length){ container.innerHTML=`<span style="color:var(--muted);font-size:.85rem;">${t("lbl_students_list")||"Sin estudiantes"}</span>`; return; }
+  container.innerHTML=students.map((s,i)=>`
+    <div class="student-entry">
+      <div>
+        <span style="font-size:.875rem;font-weight:700;">${s.apellido}, ${s.nombre}</span>
+        <span style="font-family:Space Mono,monospace;font-size:.7rem;color:var(--accent2);background:rgba(37,99,235,.1);border-radius:4px;padding:1px 6px;margin-left:.5rem;">${s.id}</span>
+        <span style="font-size:.7rem;color:var(--accent);margin-left:.4rem;">${s.cls}</span>
+      </div>
+      <button class="remove-btn" onclick="removeStudent(${i})">✕</button>
+    </div>`).join("");
+}
+
+function removeStudent(i){
+  students.splice(i,1);
+  saveToSala();
+  renderStudentsList(); renderQRGallery();
+}
+
+// ===== COURSES =====
+function addClass(){
+  const input=document.getElementById("new-class-name");
+  const name=input.value.trim();
+  if(!name||classes.includes(name)) return;
+  classes.push(name); input.value="";
+  saveToSala();
+  populateClassSelects(); renderClassesList();
+}
+
+function renderClassesList(){
+  const container=document.getElementById("classes-list");
+  if(!container) return;
+  if(!classes.length){ container.innerHTML=`<span style="color:var(--muted);font-size:.85rem;">Sin cursos</span>`; return; }
+  container.innerHTML=classes.map((c,i)=>`
+    <div class="student-entry">
+      <span style="font-size:.875rem;">${c}</span>
+      <button class="remove-btn" onclick="removeClass(${i})">✕</button>
+    </div>`).join("");
+}
+
+function removeClass(i){
+  classes.splice(i,1);
+  saveToSala();
+  populateClassSelects(); renderClassesList();
+}
+
+// ===== MODAL =====
+function openSetupModal(){ document.getElementById("setup-modal").classList.add("show"); }
+function closeSetupModal(){ document.getElementById("setup-modal").classList.remove("show"); }
+
+// ===== NAVIGATION =====
+function switchView(view,tabBtn){
+  const wasCoord=document.getElementById("view-coordinator").classList.contains("active");
+  if(wasCoord&&view!=="coordinator") coordLoggedIn=false;
+  if(view!=="student") stopScanner();
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  document.querySelectorAll(".nav-tab").forEach(t=>t.classList.remove("active"));
+  document.getElementById("view-"+view).classList.add("active");
+  if(tabBtn) tabBtn.classList.add("active");
+  if(view==="coordinator"){ renderTable(); renderQRGallery(); }
+}
+
+// ===== QR SCANNER =====
+let html5QrCode = null;
+let scannerActive = false;
+
+function toggleScanner(){
+  const wrapper=document.getElementById("scanner-wrapper");
+  const btn=document.getElementById("scan-toggle-btn");
+  if(scannerActive){
+    stopScanner();
+    wrapper.classList.remove("active");
+    btn.textContent="📷 "+(currentLang==="en"?"Scan QR code":"Escanear código QR");
+  } else {
+    wrapper.classList.add("active");
+    btn.textContent="✕ "+(currentLang==="en"?"Cancel scan":"Cancelar escaneo");
+    startScanner();
+  }
+}
+
+function startScanner(){
+  if(scannerActive) return;
+  html5QrCode=new Html5Qrcode("qr-reader");
+  html5QrCode.start(
+    {facingMode:"environment"},
+    {fps:10,qrbox:{width:220,height:220}},
+    (decodedText)=>{
+      try{
+        const data=JSON.parse(decodedText);
+        if(data.name&&data.id&&data.cls){
+          const parts=data.name.split(" ");
+          document.getElementById("student-nombre").value=parts[0]||"";
+          document.getElementById("student-apellido").value=parts.slice(1).join(" ")||"";
+          document.getElementById("student-code").value=data.id;
+          const sc=document.getElementById("student-class");
+          for(let i=0;i<sc.options.length;i++){
+            if(sc.options[i].value===data.cls){sc.selectedIndex=i;break;}
+          }
+          document.getElementById("scan-result-msg").textContent="✓ QR leído: "+data.name;
+          stopScanner();
+          document.getElementById("scanner-wrapper").classList.remove("active");
+          document.getElementById("scan-toggle-btn").textContent="📷 "+(currentLang==="en"?"Scan QR code":"Escanear código QR");
+        }
+      }catch(e){ document.getElementById("scan-result-msg").textContent="QR no reconocido."; }
+    },
+    ()=>{}
+  ).catch(()=>{
+    document.getElementById("scan-result-msg").textContent=currentLang==="en"?"Camera not available.":"Cámara no disponible.";
+    document.getElementById("scanner-wrapper").classList.remove("active");
+    scannerActive=false;
+  });
+  scannerActive=true;
+}
+
+function stopScanner(){
+  if(html5QrCode&&scannerActive){ html5QrCode.stop().catch(()=>{}); scannerActive=false; }
+}
+
+// ===== QR GALLERY =====
+function renderQRGallery(){
+  const gallery=document.getElementById("qr-gallery");
+  if(!gallery) return;
+  if(!students.length){
+    gallery.innerHTML=`<div class="empty-state" style="grid-column:1/-1;">${currentLang==="en"?"Add students to generate QR codes.":"Agrega estudiantes para generar sus códigos QR."}</div>`;
+    return;
+  }
+  gallery.innerHTML=students.map((s,i)=>`
+    <div class="qr-card" id="qrcard-${i}">
+      <div class="qr-card-img" id="qr-img-${i}"></div>
+      <div class="qr-card-name">${s.apellido}, ${s.nombre}</div>
+      <div class="qr-card-id">${s.id}</div>
+      <div class="qr-card-course">${s.cls}</div>
+      <button class="qr-dl-btn" onclick="downloadQR(${i},'${(s.nombre+' '+s.apellido).replace(/'/g,"\\'")}','${s.id}')">⬇ Descargar</button>
+    </div>`).join("");
+  setTimeout(()=>{
+    students.forEach((s,i)=>{
+      const container=document.getElementById("qr-img-"+i);
+      if(!container||container.children.length>0) return;
+      const qrData=JSON.stringify({name:s.nombre+" "+s.apellido,id:s.id,cls:s.cls});
+      new QRCode(container,{text:qrData,width:130,height:130,colorDark:"#1d4ed8",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});
+    });
+  },80);
+}
+
+function downloadQR(idx,name,id){
+  const container=document.getElementById("qr-img-"+idx);
+  const canvas=container?container.querySelector("canvas"):null;
+  if(!canvas){ alert("QR generándose, espera un momento."); return; }
+  const a=document.createElement("a");
+  a.download="QR_"+name.replace(/ /g,"_")+"_"+id+".png";
+  a.href=canvas.toDataURL("image/png"); a.click();
+}
+
+function printAllQR(){
+  if(!students.length){ alert(currentLang==="en"?"No students registered.":"No hay estudiantes."); return; }
+  const win=window.open("","_blank");
+  const cards=students.map((s,i)=>{
+    const container=document.getElementById("qr-img-"+i);
+    const canvas=container?container.querySelector("canvas"):null;
+    const img=canvas?`<img src="${canvas.toDataURL()}" width="130">`:"[QR pendiente]";
+    return `<div style="display:inline-block;border:1px solid #bfcfe8;border-radius:12px;padding:14px;text-align:center;margin:8px;width:170px;vertical-align:top;">${img}<div style="font-weight:700;font-size:13px;margin-top:8px;">${s.apellido}, ${s.nombre}</div><div style="font-size:11px;color:#64748b;font-family:monospace;">${s.id}</div><div style="font-size:11px;color:#2563eb;">${s.cls}</div></div>`;
+  }).join("");
+  win.document.write(`<html><head><title>AssistLams QR</title><style>body{font-family:sans-serif;padding:20px;background:#f0f4ff;}@media print{button{display:none}}</style></head><body><h2 style="color:#1d4ed8;">AssistLams — Códigos QR · Sala: ${currentSala}</h2><p style="color:#64748b;font-size:12px;margin-bottom:16px;">${new Date().toLocaleDateString("es-ES")} · ${students.length} estudiantes</p>${cards}<br><button onclick="window.print()" style="margin-top:20px;padding:10px 24px;background:#2563eb;color:white;border:none;border-radius:8px;cursor:pointer;">🖨️ Imprimir</button></body></html>`);
+  win.document.close();
+}
+
+// ===== BOOT =====
+renderRecentSalas();
+// Check if there's a saved sala
+const savedSala = localStorage.getItem('assistlams_sala');
+if(savedSala){
+  document.getElementById('sala-input').value = savedSala;
+}
+</script>
+</body>
+</html>
